@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-50">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Yaax Motors - Concesionario Premium & Facturación</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              dark: '#0f172a',
+              teal: '#0d9488',
+              lightTeal: '#2dd4bf',
+              accent: '#14b8a6',
+              bgLight: '#f8fafc',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Estilos específicos de impresión para conservar formato profesional de factura */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #view-invoice, #view-invoice * {
+        visibility: visible;
+      }
+      #view-invoice {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        max-width: 100% !important;
+        background: white;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #invoice-sheet {
+        border: 2px solid #1e293b !important;
+        padding: 1.5rem !important;
+        box-shadow: none !important;
+      }
+      .invoice-header-flex {
+        flex-direction: row !important;
+        align-items: flex-start !important;
+        justify-content: space-between !important;
+      }
+      .invoice-header-right {
+        text-align: right !important;
+        margin-top: 0 !important;
+      }
+      .invoice-grid-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+      .invoice-table-row {
+        display: table-row !important;
+      }
+      .invoice-table-cell {
+        display: table-cell !important;
+      }
+      .invoice-summary-flex {
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+      }
+      .invoice-summary-right {
+        text-align: right !important;
+      }
+      .invoice-signatures-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 3rem !important;
+        padding-top: 3rem !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-full text-slate-800 bg-slate-50 overflow-x-hidden">
+
+  <!-- Toast Notification Container (Responsivo para móvil y escritorio) -->
+  <div id="toast" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 sm:max-w-sm z-50 transform translate-y-24 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white px-4 py-3.5 rounded-xl shadow-2xl flex items-center gap-3 border border-slate-700">
+    <i data-lucide="info" id="toast-icon" class="text-brand-lightTeal w-5 h-5 shrink-0"></i>
+    <span id="toast-message" class="text-xs sm:text-sm font-medium leading-snug">Notificación</span>
+  </div>
+
+  <!-- MAIN NAVBAR (Visible en Catálogo, Registro de Venta y Factura) -->
+  <header id="main-nav" class="no-print hidden bg-slate-900/95 border-b border-slate-800 text-white sticky top-0 z-30 shadow-md backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between gap-2">
+      <!-- Logo -->
+      <div class="flex items-center gap-2 sm:gap-3 cursor-pointer shrink-0" onclick="showView('welcome')">
+        <div class="bg-brand-teal p-1.5 sm:p-2 rounded-lg text-slate-950 font-bold">
+          <i data-lucide="car" class="w-5 h-5 sm:w-6 sm:h-6 text-white"></i>
+        </div>
+        <div>
+          <span class="text-base sm:text-xl font-bold tracking-tight text-white block leading-none">
+            YAAX <span class="text-brand-lightTeal">MOTORS</span>
+          </span>
+          <span class="text-[9px] sm:text-[10px] text-slate-400 uppercase tracking-widest font-semibold hidden xs:block">
+            Concesionario Oficial
+          </span>
+        </div>
+      </div>
+
+      <!-- Menú de Navegación Compacto y Táctil -->
+      <nav class="flex items-center gap-1.5 sm:gap-3 text-xs sm:text-sm">
+        <button onclick="showView('welcome')" aria-label="Inicio" class="text-slate-300 hover:text-white active:bg-slate-800 px-2.5 sm:px-3 py-2 rounded-lg font-medium transition flex items-center gap-1.5">
+          <i data-lucide="home" class="w-4 h-4 shrink-0"></i>
+          <span class="hidden md:inline">Inicio</span>
+        </button>
+        <button onclick="showView('catalog')" class="text-slate-300 hover:text-white active:bg-slate-800 px-2.5 sm:px-3 py-2 rounded-lg font-medium transition flex items-center gap-1.5">
+          <i data-lucide="grid" class="w-4 h-4 shrink-0"></i>
+          <span>Catálogo</span>
+        </button>
+        <button onclick="navigateToCheckout()" class="bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-brand-lightTeal px-3 sm:px-4 py-2 rounded-lg font-semibold transition flex items-center gap-1.5 border border-slate-700 shrink-0">
+          <i data-lucide="clipboard-signature" class="w-4 h-4 shrink-0"></i>
+          <span class="sm:hidden">Venta</span>
+          <span class="hidden sm:inline">Registro de Venta</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== VISTA 1: LANDING / BIENVENIDA HERO ==================== -->
+  <section id="view-welcome" class="view-screen relative min-h-screen flex items-center justify-center bg-slate-900 overflow-hidden">
+    <!-- Imagen de Fondo -->
+    <div class="absolute inset-0 z-0 opacity-40 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&w=2000&q=80');"></div>
+    <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/80 to-transparent z-0"></div>
+
+    <div class="relative z-10 text-center max-w-4xl w-full px-4 sm:px-6 py-10 sm:py-12">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-800/80 border border-teal-500/30 text-brand-lightTeal text-[11px] sm:text-xs font-semibold uppercase tracking-widest mb-5 sm:mb-6 backdrop-blur-md">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+        <span>Concesionario Digital Certificado 2026</span>
+      </div>
+
+      <h1 class="text-4xl sm:text-5xl md:text-7xl font-extrabold text-white tracking-tight mb-4 sm:mb-6 leading-tight">
+        Bienvenido a <br>
+        <span class="text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-emerald-400">Yaax Motors</span>
+      </h1>
+
+      <p class="text-base sm:text-lg md:text-2xl text-slate-300 font-light max-w-2xl mx-auto mb-8 sm:mb-10 leading-relaxed px-2">
+        Explora autos seminuevos verificados legal y mecánicamente. Fichas técnicas y facturación inmediata.
+      </p>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 px-2 sm:px-0">
+        <button onclick="showView('catalog')" class="w-full sm:w-auto px-6 sm:px-8 py-4 bg-brand-teal hover:bg-teal-600 active:bg-teal-700 text-white font-bold text-base sm:text-lg rounded-xl shadow-lg shadow-teal-500/20 hover:shadow-teal-500/40 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-3 group">
+          <span>Ver Catálogo de Autos</span>
+          <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
+        </button>
+      </div>
+
+      <!-- Barra de Estadísticas Responsiva -->
+      <div class="mt-12 sm:mt-16 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 pt-8 sm:pt-10 border-t border-slate-800/80 text-white">
+        <div class="p-2">
+          <p class="text-2xl sm:text-3xl font-bold text-teal-400">100%</p>
+          <p class="text-[11px] sm:text-xs text-slate-400 uppercase tracking-wider mt-1">Papeles al Corriente</p>
+        </div>
+        <div class="p-2">
+          <p class="text-2xl sm:text-3xl font-bold text-teal-400">+600</p>
+          <p class="text-[11px] sm:text-xs text-slate-400 uppercase tracking-wider mt-1">Autos Entregados</p>
+        </div>
+        <div class="p-2">
+          <p class="text-2xl sm:text-3xl font-bold text-teal-400">Certificado</p>
+          <p class="text-[11px] sm:text-xs text-slate-400 uppercase tracking-wider mt-1">Historial Mecánico</p>
+        </div>
+        <div class="p-2">
+          <p class="text-2xl sm:text-3xl font-bold text-teal-400">Garantía</p>
+          <p class="text-[11px] sm:text-xs text-slate-400 uppercase tracking-wider mt-1">Agencia Yaax</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VISTA 2: CATÁLOGO DE VEHÍCULOS ==================== -->
+  <section id="view-catalog" class="view-screen hidden flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-5">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Catálogo de Vehículos</h2>
+        <p class="text-sm sm:text-base text-slate-500 mt-1">Selecciona un vehículo para revisar su estado legal, mecánico y proceder a la compra.</p>
+      </div>
+
+      <!-- Botones de Filtro Adaptables -->
+      <div class="flex w-full sm:w-auto gap-1.5 bg-slate-200/70 p-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600">
+        <button onclick="filterCars('all')" id="btn-filter-all" class="filter-btn flex-1 sm:flex-none px-3 sm:px-4 py-2.5 sm:py-2 rounded-lg bg-white text-slate-900 shadow-sm transition text-center">
+          Todos
+        </button>
+        <button onclick="filterCars('Nuevo')" id="btn-filter-nuevo" class="filter-btn flex-1 sm:flex-none px-3 sm:px-4 py-2.5 sm:py-2 rounded-lg hover:text-slate-900 transition text-center">
+          Nuevos
+        </button>
+        <button onclick="filterCars('Seminuevo')" id="btn-filter-seminuevo" class="filter-btn flex-1 sm:flex-none px-3 sm:px-4 py-2.5 sm:py-2 rounded-lg hover:text-slate-900 transition text-center">
+          Seminuevos
+        </button>
+      </div>
+    </div>
+
+    <!-- Cuadrícula de Autos -->
+    <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+      <!-- Poblado mediante JS -->
+    </div>
+  </section>
+
+  <!-- ==================== VISTA 3: REGISTRO DE VENTA / CHECKOUT ==================== -->
+  <section id="view-checkout" class="view-screen hidden flex-grow max-w-5xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-8 space-y-6 sm:space-y-8">
+      <div class="border-b border-slate-100 pb-4 flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="clipboard-signature" class="w-5 h-5 sm:w-6 sm:h-6 text-brand-teal shrink-0"></i>
+            <span>Registro de Venta e Información de Facturación</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">Página independiente de registro. Los datos se actualizan al cambiar de auto.</p>
+        </div>
+      </div>
+
+      <!-- Banner del Vehículo Seleccionado -->
+      <div id="selected-car-banner" class="bg-slate-900 text-white p-4 sm:p-5 rounded-xl shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-slate-800">
+        <div class="flex items-start sm:items-center gap-3 sm:gap-4">
+          <img id="checkout-car-thumb" src="https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=400&q=80" alt="Auto seleccionado" class="w-20 h-16 sm:w-24 sm:h-16 object-cover rounded-lg border border-slate-700 shrink-0">
+          <div class="min-w-0">
+            <span class="text-[10px] uppercase font-bold text-brand-lightTeal tracking-wider block">Vehículo Seleccionado para Compra</span>
+            <h4 id="lbl-auto" class="font-bold text-base sm:text-lg text-white truncate">Ningún auto seleccionado</h4>
+            <p id="lbl-detalles" class="text-xs text-slate-300 mt-0.5 leading-relaxed">Regresa al catálogo para seleccionar un vehículo.</p>
+          </div>
+        </div>
+        <button type="button" onclick="showView('catalog')" class="w-full sm:w-auto text-xs font-semibold px-4 py-2.5 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-teal-300 rounded-lg border border-slate-700 transition text-center shrink-0">
+          Cambiar Vehículo
+        </button>
+      </div>
+
+      <!-- Barra de Búsqueda de Cliente Frecuente / N° de Control -->
+      <div class="bg-teal-50/70 border border-teal-200/80 p-4 rounded-xl space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+          <span class="text-xs font-bold text-teal-900 uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="key" class="w-4 h-4 text-brand-teal shrink-0"></i>
+            <span>¿Cliente Frecuente? Carga tus datos guardados</span>
+          </span>
+          <span class="text-[11px] text-teal-700">
+            Códigos Demo: <strong>YX-101</strong>, <strong>YX-102</strong>, <strong>YX-103</strong>
+          </span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input type="text" id="cust-control-code" placeholder="Ingresa tu N° de Control (ej. YX-101)" class="uppercase w-full sm:flex-1 px-3.5 py-2.5 border border-teal-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-brand-teal outline-none bg-white font-mono">
+          <button type="button" onclick="loadCustomerByControlNumber()" class="w-full sm:w-auto px-5 py-2.5 bg-brand-teal hover:bg-teal-700 active:bg-teal-800 text-white font-bold text-xs sm:text-sm rounded-lg shadow transition flex items-center justify-center gap-1.5">
+            <i data-lucide="search" class="w-4 h-4"></i>
+            <span>Buscar Cliente</span>
+          </button>
+          <button type="button" onclick="generateNewControlNumber()" class="w-full sm:w-auto px-4 py-2.5 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-teal-300 font-semibold text-xs sm:text-sm rounded-lg transition flex items-center justify-center gap-1.5">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Generar Nuevo N°</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Formulario de Venta -->
+      <form id="sales-form" onsubmit="generarFactura(event)" class="space-y-6 sm:space-y-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
+          <!-- Datos del Cliente -->
+          <div class="space-y-4 bg-slate-50 p-4 sm:p-5 rounded-xl border border-slate-200/80">
+            <div class="flex justify-between items-center border-b pb-2.5 border-slate-200 gap-2">
+              <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="user" class="w-4 h-4 text-brand-teal shrink-0"></i>
+                <span>Datos del Cliente</span>
+              </h3>
+              <button type="button" onclick="limpiarDatosCliente()" class="text-xs text-slate-500 hover:text-red-600 font-semibold underline py-1">
+                Limpiar Datos
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Nombre Completo *</label>
+                <input type="text" id="client-name" required placeholder="Ej. Ana Gómez Pérez" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-brand-teal outline-none bg-white">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1.5">RFC / ID Fiscal *</label>
+                <input type="text" id="client-id" required placeholder="Ej. GOPA900101XXX" class="uppercase w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-brand-teal outline-none bg-white">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Teléfono *</label>
+                <input type="tel" id="client-phone" required placeholder="Ej. 55 1234 5678" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-brand-teal outline-none bg-white">
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Correo Electrónico *</label>
+                <input type="email" id="client-email" required placeholder="correo@ejemplo.com" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-brand-teal outline-none bg-white">
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Dirección Completa *</label>
+                <input type="text" id="client-address" required placeholder="Av. Insurgentes #123, CDMX" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-brand-teal outline-none bg-white">
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Ocupación / Giro</label>
+                <input type="text" id="client-job" placeholder="Ej. Arquitecto Independiente" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-brand-teal outline-none bg-white">
+              </div>
+            </div>
+          </div>
+
+          <!-- Datos del Vendedor y Operación -->
+          <div class="space-y-4 bg-slate-50 p-4 sm:p-5 rounded-xl border border-slate-200/80">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2 border-b pb-2.5 border-slate-200">
+              <i data-lucide="badge-check" class="w-4 h-4 text-brand-teal shrink-0"></i>
+              <span>Datos del Vendedor y Operación</span>
+            </h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Nombre del Vendedor *</label>
+                <input type="text" id="seller-name" required value="Erick Yair Morales Carmona" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-brand-teal outline-none bg-white">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1.5">ID Empleado *</label>
+                <input type="text" id="seller-id" required value="YAAX-452" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-brand-teal outline-none bg-white">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Cargo</label>
+                <input type="text" id="seller-role" value="Asesor Comercial Senior" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-brand-teal outline-none bg-white">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Turno</label>
+                <select id="seller-shift" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-brand-teal outline-none bg-white">
+                  <option value="Matutino">Matutino</option>
+                  <option value="Vespertino">Vespertino</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Sucursal de Operación *</label>
+                <select id="branch" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-brand-teal outline-none bg-white">
+                  <option value="Yaax Motors - Xaloztoc Tlaxcala">Yaax Motors - Xaloztoc Tlaxcala</option>
+                  <option value="Yaax Motors - CDMX Insurgentes">Yaax Motors - CDMX Insurgentes</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Forma de Pago Acordada *</label>
+                <select id="payment-method" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-brand-teal outline-none bg-white">
+                  <option value="Transferencia Electrónica (SPEI)">Transferencia Electrónica (SPEI)</option>
+                  <option value="Financiamiento Automotriz Yaax Credit">Financiamiento Automotriz Yaax Credit</option>
+                  <option value="Tarjeta de Crédito / Débito">Tarjeta de Crédito / Débito</option>
+                  <option value="Efectivo / Depósito Bancario">Efectivo / Depósito Bancario</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botones Inferiores Responsivos -->
+        <div class="flex flex-col-reverse sm:flex-row justify-between items-stretch sm:items-center gap-3 pt-4 border-t border-slate-200">
+          <button type="button" onclick="showView('catalog')" class="w-full sm:w-auto px-5 py-3 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-semibold rounded-xl text-sm sm:text-xs transition text-center">
+            Volver al Catálogo
+          </button>
+          <button type="submit" class="w-full sm:w-auto px-8 py-3.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 text-base">
+            <i data-lucide="printer" class="w-5 h-5"></i>
+            <span>Generar Factura y Ticket</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==================== VISTA 4: FACTURA IMPRIMIBLE ==================== -->
+  <section id="view-invoice" class="view-screen hidden flex-grow max-w-4xl w-full mx-auto px-3 sm:px-4 py-5 sm:py-8">
+    <div id="invoice-sheet" class="border-2 border-slate-800 p-4 sm:p-8 rounded-xl bg-white text-slate-800 space-y-6 shadow-xl">
+
+      <!-- Encabezado de Factura Responsivo -->
+      <div class="invoice-header-flex flex flex-col sm:flex-row justify-between items-start border-b-2 border-slate-800 pb-5 sm:pb-6 gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-brand-teal tracking-tight leading-tight">YAAX MOTORS S.A. DE C.V.</h1>
+          <p class="text-xs text-slate-500 font-semibold mt-1">RFC: YMO180420ABC | Concesionario Autorizado</p>
+          <p class="text-xs text-slate-500">Av. Insurgentes Sur 1450, Ciudad de México</p>
+        </div>
+        <div class="invoice-header-right text-left sm:text-right w-full sm:w-auto bg-slate-50 sm:bg-transparent p-3 sm:p-0 rounded-lg border sm:border-0 border-slate-200">
+          <span class="inline-block px-3 py-1 bg-slate-900 text-white text-xs font-bold rounded uppercase tracking-wider mb-2">Factura de Venta</span>
+          <p class="text-sm font-semibold">Folio: <span id="inv-folio" class="text-brand-teal font-mono"></span></p>
+          <p class="text-xs text-slate-500">Fecha: <span id="inv-date"></span></p>
+          <p class="text-xs text-slate-600 mt-1">N° Control Cliente: <span id="inv-cust-code" class="font-bold text-slate-900 font-mono">--</span></p>
+        </div>
+      </div>
+
+      <!-- Datos de Atención y Sucursal -->
+      <div>
+        <div class="bg-slate-100 px-3 py-1.5 font-bold text-xs uppercase tracking-wider text-slate-700 border-l-4 border-brand-teal mb-2.5">
+          Datos de Atención y Sucursal
+        </div>
+        <div class="invoice-grid-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 text-xs">
+          <p><strong>Vendedor:</strong> <span id="inv-seller"></span> (<span id="inv-seller-role"></span>)</p>
+          <p><strong>ID Empleado:</strong> <span id="inv-seller-id"></span> | <strong>Turno:</strong> <span id="inv-seller-shift"></span></p>
+          <p class="sm:col-span-2"><strong>Sucursal:</strong> <span id="inv-branch"></span></p>
+        </div>
+      </div>
+
+      <!-- Datos del Cliente Comprador -->
+      <div>
+        <div class="bg-slate-100 px-3 py-1.5 font-bold text-xs uppercase tracking-wider text-slate-700 border-l-4 border-brand-teal mb-2.5">
+          Datos del Cliente Comprador
+        </div>
+        <div class="invoice-grid-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 text-xs">
+          <p><strong>Cliente:</strong> <span id="inv-client"></span></p>
+          <p><strong>RFC / ID:</strong> <span id="inv-client-id" class="font-mono"></span></p>
+          <p class="break-words"><strong>Dirección:</strong> <span id="inv-client-address"></span></p>
+          <p><strong>Teléfono:</strong> <span id="inv-client-phone"></span></p>
+          <p class="break-all"><strong>Email:</strong> <span id="inv-client-email"></span></p>
+          <p><strong>Ocupación:</strong> <span id="inv-client-job"></span></p>
+        </div>
+      </div>
+
+      <!-- Tabla Responsiva de Detalle Legal y Técnico del Vehículo -->
+      <div>
+        <div class="bg-slate-100 px-3 py-1.5 font-bold text-xs uppercase tracking-wider text-slate-700 border-l-4 border-brand-teal mb-3">
+          Detalle Legal y Técnico del Vehículo
+        </div>
+        <table class="w-full text-xs border-collapse border border-slate-300">
+          <tbody class="block sm:table-row-group">
+            <tr class="invoice-table-row block sm:table-row bg-slate-50 border-b border-slate-300">
+              <td class="invoice-table-cell block sm:table-cell p-2 pb-0.5 sm:pb-2 font-bold sm:w-1/4 text-slate-600 sm:text-slate-800">Vehículo:</td>
+              <td id="inv-car-name" class="invoice-table-cell block sm:table-cell p-2 pt-0 sm:pt-2 font-semibold border-b sm:border-b-0 border-slate-200"></td>
+              <td class="invoice-table-cell block sm:table-cell p-2 pb-0.5 sm:pb-2 font-bold sm:w-1/4 text-slate-600 sm:text-slate-800">Estado / Año:</td>
+              <td id="inv-car-cond-year" class="invoice-table-cell block sm:table-cell p-2 pt-0 sm:pt-2"></td>
+            </tr>
+
+            <tr class="invoice-table-row block sm:table-row border-b border-slate-300">
+              <td class="invoice-table-cell block sm:table-cell p-2 pb-0.5 sm:pb-2 font-bold text-slate-600 sm:text-slate-800">N° Serie (VIN):</td>
+              <td id="inv-car-vin" class="invoice-table-cell block sm:table-cell p-2 pt-0 sm:pt-2 font-mono break-all border-b sm:border-b-0 border-slate-200"></td>
+              <td class="invoice-table-cell block sm:table-cell p-2 pb-0.5 sm:pb-2 font-bold text-slate-600 sm:text-slate-800">Historial Dueños:</td>
+              <td id="inv-car-owners" class="invoice-table-cell block sm:table-cell p-2 pt-0 sm:pt-2"></td>
+            </tr>
+
+            <tr class="invoice-table-row block sm:table-row bg-slate-50 border-b border-slate-300">
+              <td class="invoice-table-cell block sm:table-cell p-2 pb-0.5 sm:pb-2 font-bold text-slate-600 sm:text-slate-800">Tipo Factura:</td>
+              <td id="inv-car-invoice-type" class="invoice-table-cell block sm:table-cell p-2 pt-0 sm:pt-2 border-b sm:border-b-0 border-slate-200"></td>
+              <td class="invoice-table-cell block sm:table-cell p-2 pb-0.5 sm:pb-2 font-bold text-slate-600 sm:text-slate-800">Estatus Legal:</td>
+              <td id="inv-car-papers" class="invoice-table-cell block sm:table-cell p-2 pt-0 sm:pt-2 text-emerald-700 font-semibold"></td>
+            </tr>
+
+            <tr class="invoice-table-row block sm:table-row border-b border-slate-300">
+              <td class="invoice-table-cell block sm:table-cell p-2 pb-0.5 sm:pb-2 font-bold text-slate-600 sm:text-slate-800">Vida Útil Motor:</td>
+              <td id="inv-car-engine-life" class="invoice-table-cell block sm:table-cell p-2 pt-0 sm:pt-2 border-b sm:border-b-0 border-slate-200"></td>
+              <td class="invoice-table-cell block sm:table-cell p-2 pb-0.5 sm:pb-2 font-bold text-slate-600 sm:text-slate-800">Vida Neumáticos:</td>
+              <td id="inv-car-tire-life" class="invoice-table-cell block sm:table-cell p-2 pt-0 sm:pt-2"></td>
+            </tr>
+
+            <tr class="invoice-table-row block sm:table-row bg-slate-50 border-b border-slate-300">
+              <td class="invoice-table-cell block sm:table-cell p-2 pb-0.5 sm:pb-2 font-bold text-slate-600 sm:text-slate-800">Servicios Realizados:</td>
+              <td id="inv-car-services" class="invoice-table-cell block sm:table-cell p-2 pt-0 sm:pt-2" colspan="3"></td>
+            </tr>
+
+            <tr class="invoice-table-row block sm:table-row">
+              <td class="invoice-table-cell block sm:table-cell p-2 pb-0.5 sm:pb-2 font-bold text-slate-600 sm:text-slate-800">Detalles / Estado:</td>
+              <td id="inv-car-details" class="invoice-table-cell block sm:table-cell p-2 pt-0 sm:pt-2" colspan="3"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Resumen de Precio y Forma de Pago -->
+      <div class="invoice-summary-flex bg-slate-900 text-white p-4 rounded-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs">
+        <div>
+          <p class="text-slate-400">Método de Pago:</p>
+          <p id="inv-payment" class="font-bold text-sm text-brand-lightTeal mt-0.5"></p>
+        </div>
+        <div class="invoice-summary-right text-left sm:text-right w-full sm:w-auto border-t sm:border-t-0 border-slate-800 pt-2.5 sm:pt-0">
+          <p class="text-slate-400">Importe Total Facturado:</p>
+          <p class="text-xl sm:text-2xl font-black text-white mt-0.5">$<span id="inv-car-price"></span> MXN</p>
+        </div>
+      </div>
+
+      <!-- Firmas Responsivas -->
+      <div class="invoice-signatures-grid pt-10 sm:pt-12 grid grid-cols-1 sm:grid-cols-2 gap-10 sm:gap-12 text-center text-xs">
+        <div class="border-t border-slate-400 pt-2 mx-4 sm:mx-0">
+          <p class="font-bold text-slate-800">Firma del Vendedor</p>
+          <p class="text-[10px] text-slate-400">Representante Yaax Motors</p>
+        </div>
+        <div class="border-t border-slate-400 pt-2 mx-4 sm:mx-0">
+          <p class="font-bold text-slate-800">Firma de Conformidad Cliente</p>
+          <p class="text-[10px] text-slate-400">Entrega de Documentos y Auto</p>
+        </div>
+      </div>
+
+      <!-- Nota al pie de factura -->
+      <p class="text-center text-[10px] text-slate-400 pt-4 border-t leading-relaxed">
+        Este documento es un comprobante fiscal y comercial digital expedido por Yaax Motors S.A. de C.V.
+      </p>
+    </div>
+
+    <!-- Controles de Impresión y Navegación -->
+    <div class="no-print flex flex-col sm:flex-row justify-center gap-3 sm:gap-4 mt-6">
+      <button onclick="window.print()" class="w-full sm:w-auto px-6 py-3.5 bg-brand-teal hover:bg-teal-700 active:bg-teal-800 text-white font-bold rounded-xl shadow-lg flex items-center justify-center gap-2 text-sm sm:text-base">
+        <i data-lucide="printer" class="w-5 h-5"></i>
+        <span>Imprimir / Guardar PDF</span>
+      </button>
+      <button onclick="finalizarYVolver()" class="w-full sm:w-auto px-6 py-3.5 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white font-bold rounded-xl shadow flex items-center justify-center gap-2 text-sm sm:text-base">
+        <i data-lucide="check-circle" class="w-5 h-5"></i>
+        <span>Finalizar Venta e Ir al Catálogo</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="no-print bg-slate-900 text-slate-400 py-6 border-t border-slate-800 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 text-center text-xs space-y-1">
+      <p class="text-slate-200 font-semibold">Yaax Motors &copy; <span id="year"></span> - Plataforma Automotriz Integral</p>
+      <p>Todos los derechos reservados. Las especificaciones son verificadas bajo norma de concesionario.</p>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL DE FICHA TÉCNICA DETALLADA ==================== -->
+  <div id="car-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 flex flex-col">
+
+      <!-- Cabecera / Imagen del Modal -->
+      <div class="relative h-52 sm:h-72 bg-slate-900 shrink-0">
+        <img id="modal-img" src="" alt="Auto" onerror="this.src='https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80'" class="w-full h-full object-cover">
+        <button onclick="closeModal()" aria-label="Cerrar ficha" class="absolute top-3 right-3 sm:top-4 sm:right-4 bg-slate-900/85 hover:bg-slate-900 active:scale-95 text-white p-2.5 rounded-full backdrop-blur-md transition z-10 shadow-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+
+        <div class="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-2 bg-gradient-to-t from-slate-950/95 via-slate-950/75 to-slate-950/30 p-3.5 sm:p-4 rounded-xl">
+          <div class="min-w-0">
+            <span id="modal-condition-badge" class="px-2.5 py-0.5 rounded-md text-[10px] sm:text-xs font-bold text-white uppercase tracking-wider mb-1 inline-block"></span>
+            <h3 id="modal-title" class="text-lg sm:text-2xl font-bold text-white leading-tight"></h3>
+            <p id="modal-subtitle" class="text-slate-300 text-[11px] sm:text-xs truncate"></p>
+          </div>
+          <div class="text-left sm:text-right shrink-0">
+            <span class="text-[10px] sm:text-xs text-slate-300 block">Precio de Venta</span>
+            <span id="modal-price" class="text-xl sm:text-2xl font-black text-brand-lightTeal"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contenido y Especificaciones -->
+      <div class="p-4 sm:p-6 space-y-5 sm:space-y-6">
+        <!-- Badges de Propietarios, Factura y Vida Útil -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 text-xs">
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <span class="text-slate-400 block text-[10px] font-bold uppercase">Propietarios</span>
+            <span id="modal-owners" class="font-bold text-slate-800 mt-0.5 block"></span>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <span class="text-slate-400 block text-[10px] font-bold uppercase">Facturación</span>
+            <span id="modal-invoice-type" class="font-bold text-slate-800 mt-0.5 block"></span>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <span class="text-slate-400 block text-[10px] font-bold uppercase">Vida Motor</span>
+            <span id="modal-engine-life" class="font-bold text-emerald-600 mt-0.5 block"></span>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <span class="text-slate-400 block text-[10px] font-bold uppercase">Vida Llantas</span>
+            <span id="modal-tire-life" class="font-bold text-emerald-600 mt-0.5 block"></span>
+          </div>
+        </div>
+
+        <!-- Detalles Extendidos -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 text-xs">
+          <div class="space-y-3 bg-slate-50/70 p-4 rounded-xl border border-slate-200/70">
+            <h4 class="font-bold text-slate-900 border-b border-slate-200 pb-1.5 text-sm flex items-center gap-1.5">
+              <i data-lucide="file-check" class="w-4 h-4 text-brand-teal shrink-0"></i>
+              <span>Legal y Mantenimiento</span>
+            </h4>
+            <ul class="space-y-2 text-slate-700 leading-relaxed">
+              <li><strong>Estatus Papeles:</strong> <span id="modal-papers" class="text-emerald-700 font-semibold"></span></li>
+              <li><strong>Historial Servicios:</strong> <span id="modal-services"></span></li>
+              <li><strong>Detalles / Observaciones:</strong> <span id="modal-details"></span></li>
+              <li><strong>Kilometraje actual:</strong> <span id="modal-km"></span></li>
+            </ul>
+          </div>
+
+          <div class="space-y-3 bg-slate-50/70 p-4 rounded-xl border border-slate-200/70">
+            <h4 class="font-bold text-slate-900 border-b border-slate-200 pb-1.5 text-sm flex items-center gap-1.5">
+              <i data-lucide="cpu" class="w-4 h-4 text-brand-teal shrink-0"></i>
+              <span>Especificaciones Motor</span>
+            </h4>
+            <ul class="space-y-2 text-slate-700 leading-relaxed">
+              <li><strong>Motor:</strong> <span id="modal-engine"></span></li>
+              <li><strong>Potencia:</strong> <span id="modal-hp"></span></li>
+              <li><strong>Transmisión:</strong> <span id="modal-trans"></span></li>
+              <li><strong>VIN / Serie:</strong> <span id="modal-vin" class="font-mono text-slate-900 break-all"></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Acciones del Modal -->
+        <div class="flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3 pt-3 border-t border-slate-100">
+          <button onclick="closeModal()" class="w-full sm:w-auto px-5 py-3 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-semibold rounded-xl text-xs sm:text-sm transition text-center">
+            Cerrar Ficha
+          </button>
+          <button id="modal-select-btn" class="w-full sm:w-auto px-6 py-3 bg-brand-teal hover:bg-teal-700 active:bg-teal-800 text-white font-bold rounded-xl text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Seleccionar y Comprar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    // Base de datos de clientes precargados para el sistema de N° de Control
+    const PRELOADED_CUSTOMERS = {
+      'YX-101': {
+        name: 'Ana María Gómez Pérez',
+        id: 'GOPA900101HDF',
+        phone: '55 1234 5678',
+        email: 'ana.gomez@ejemplo.com',
+        address: 'Av. Paseo de la Reforma #405, Int 12, CDMX',
+        job: 'Contadora Pública'
+      },
+      'YX-102': {
+        name: 'Roberto Carlos Fernández',
+        id: 'FERR850415MX9',
+        phone: '33 9876 5432',
+        email: 'roberto.fernandez@empresa.com',
+        address: 'Av. Vallarta #2300, Guadalajara, Jal.',
+        job: 'Comerciante'
+      },
+      'YX-103': {
+        name: 'Laura Sofía Mendoza',
+        id: 'MENL931120K78',
+        phone: '81 4567 8901',
+        email: 'laura.mendoza@tech.io',
+        address: 'Av. San Pedro #890, Monterrey, N.L.',
+        job: 'Docente Universitaria'
+      }
+    };
+
+    // Inventario completo de los 8 vehículos
+    const CAR_INVENTORY = [
+      {
+        id: 'nissan-tsuru-96',
+        name: 'Nissan Tsuru III GSI',
+        brand: 'Nissan',
+        model: '1996',
+        condition: 'Seminuevo',
+        km: '215,000 km',
+        price: '68,000',
+        vin: '3N1EB31S0TK098412',
+        owners: '2 Dueños',
+        invoiceType: 'Factura Reexpedida con Copia de Origen Nissan',
+        papers: 'Tenencias pagadas al 2026. Placas y tarjeta de circulación vigentes.',
+        details: 'Detalles estéticos normales en pintura por el año. Vestiduras de tela bien conservadas.',
+        engineLife: '85% (Motor ajustado recientemente, sin fugas ni ruidos)',
+        tireLife: '70% de vida útil (Llantas 13")',
+        services: 'Servicios mecánicos cada 7,000 km. Afinación mayor reciente.',
+        engine: '1.6L 4 Cilindros 16 Válvulas (GA16DE)',
+        hp: '105 HP',
+        trans: 'Manual 5 velocidades',
+        img: 'https://cdn.wheel-size.com/thumbs/57/2a/572a0865adbb819bbfbd6a0b0ea4951b.jpg',
+        description: 'Clásico automóvil sedán de gran durabilidad, repuestos sumamente económicos y bajo consumo de combustible.'
+      },
+      {
+        id: 'chevy-pop-98',
+        name: 'Chevrolet Chevy Pop Swing',
+        brand: 'Chevrolet',
+        model: '1998',
+        condition: 'Seminuevo',
+        km: '189,000 km',
+        price: '55,000',
+        vin: '3G1SB12X0WW145890',
+        owners: 'Único dueño',
+        invoiceType: 'Factura Original de Agencia Chevrolet',
+        papers: 'Papeles en regla y pagados al 2026. Sin multas pendientes.',
+        details: 'Interiores conservados. Leves detalles de uso cotidiano en defensas.',
+        engineLife: '88% (Motor TBI en óptimo estado de aceleración)',
+        tireLife: '75% de vida útil',
+        services: 'Servicio general cada 6,000 km con cambio de fluidos.',
+        engine: '1.4L 4 Cilindros TBI',
+        hp: '60 HP',
+        trans: 'Manual 5 velocidades',
+        img: 'https://acnews.blob.core.windows.net/imgnews/medium/NAZ_6e6d17069f684066a2c971af16e88f51.webp',
+        description: 'Subcompacto ágil y sumamente económico para la ciudad. Fácil de estacionar y mantener.'
+      },
+      {
+        id: 'jetta-98',
+        name: 'Volkswagen Jetta A3 GL',
+        brand: 'Volkswagen',
+        model: '1998',
+        condition: 'Seminuevo',
+        km: '195,000 km',
+        price: '79,000',
+        vin: '3VWFA21H0WM234981',
+        owners: '2 Dueños',
+        invoiceType: 'Factura Original Volkswagen',
+        papers: 'Verificación y refrendos al día 2026.',
+        details: 'Detalle menor en pintura de toldo. Tablero e instrumentos funcionales.',
+        engineLife: '87% (Motor 2.0L robusto con buena compresión)',
+        tireLife: '80% de vida útil (Rines de aluminio 14")',
+        services: 'Mantenimiento preventivo cada 8,000 km.',
+        engine: '2.0L 4 Cilindros 8V',
+        hp: '115 HP',
+        trans: 'Manual 5 velocidades',
+        img: 'https://acnews.blob.core.windows.net/imgnews/paragraph/NPAZ_d30a2679c869402ca563a32aa2b89037.jpg',
+        description: 'Sedán icónico con excelente solidez de ensamble, gran maletero y manejo firme en carretera.'
+      },
+      {
+        id: 'jetta-2022',
+        name: 'Volkswagen Jetta MK7 Comfortline',
+        brand: 'Volkswagen',
+        model: '2022',
+        condition: 'Seminuevo',
+        km: '36,000 km',
+        price: '375,000',
+        vin: '3VW2B7AJ4NM091283',
+        owners: 'Único dueño',
+        invoiceType: 'Factura Original de Agencia VW',
+        papers: 'Verificación 00, tenencias pagadas al 2026.',
+        details: 'Pintura e interiores impecables, sin historial de colisión.',
+        engineLife: '96% (Excelente desempeño comprobado por escáner)',
+        tireLife: '85% de vida útil (Llantas Continental)',
+        services: 'Servicios de agencia sellados en carnet cada 15,000 km.',
+        engine: '1.4L Turbo TSI 4 Cilindros',
+        hp: '150 HP',
+        trans: 'Tiptronic 6 velocidades',
+        img: 'https://i.blogs.es/a16630/volkswagen-jetta-2019_7/1366_2000.jpg',
+        description: 'Sedán moderno y refinado con pantalla táctil, conectividad App-Connect y seguridad completa.'
+      },
+      {
+        id: 'ford-fiesta-18',
+        name: 'Ford Fiesta SE Sedan',
+        brand: 'Ford',
+        model: '2018',
+        condition: 'Seminuevo',
+        km: '68,000 km',
+        price: '185,000',
+        vin: '3FADP4BJ9JM120934',
+        owners: '2 Dueños',
+        invoiceType: 'Factura Original Ford',
+        papers: 'Papeles al corriente al 2026. Listo para emplacar.',
+        details: 'Ligeros raspones estéticos en fascia delantera.',
+        engineLife: '92% (Motor y caja en excelente estado)',
+        tireLife: '75% de vida útil (Michelin)',
+        services: 'Mantenimiento preventivo completo cada 10,000 km.',
+        engine: '1.6L Ti-VCT 4 Cilindros',
+        hp: '120 HP',
+        trans: 'Manual 5 velocidades',
+        img: 'https://cdn-thumbor.autodealersdigital.com/unsafe/fit-in/1000x750/filters:upscale():max_bytes(500000):quality(100):fill(blur):sharpen(0.7,0.5,true):format(jpg)/101415/7569841/847351725085811.jpg',
+        description: 'Auto compacto dinámico, eficiente en ciudad y equipado con sistema de infoentretenimiento Sync.'
+      },
+      {
+        id: 'toyota-corolla-21',
+        name: 'Toyota Corolla SE',
+        brand: 'Toyota',
+        model: '2021',
+        condition: 'Seminuevo',
+        km: '42,000 km',
+        price: '348,000',
+        vin: 'JTDEPMAE5MJ019284',
+        owners: 'Único dueño',
+        invoiceType: 'Factura Original Toyota',
+        papers: 'Todo pagado al 2026 con verificación al día.',
+        details: 'Sin detalles estéticos ni mecánicos.',
+        engineLife: '97% (Desempeño y compresión de fábrica)',
+        tireLife: '85% de vida útil',
+        services: 'Historial de mantenimiento en concesionario Toyota.',
+        engine: '2.0L 4 Cilindros VVTi',
+        hp: '168 HP',
+        trans: 'CVT con modo manual',
+        img: 'https://www.jornada.com.mx/ndjsimg/images/jornada/jornadaimg/toyota-corolla-2021-es-el-auto-mas-vendido-del-mundo-2880/5-16-toyota-corolla-2021-es-el-auto-mas-vendido-del-mundo-2880html-toyota-corolla-2021-frente-3_4jpg-5272html-053e7ca7-fd41-4881-99a4-e7e95b06f909.jpg',
+        description: 'El sedán más vendido del mundo gracias a su legendaria fiabilidad, confort de marcha y durabilidad.'
+      },
+      {
+        id: 'nissan-sentra-20',
+        name: 'Nissan Sentra Advance',
+        brand: 'Nissan',
+        model: '2020',
+        condition: 'Seminuevo',
+        km: '55,000 km',
+        price: '298,000',
+        vin: '3N1AB8AP3LL401928',
+        owners: '1 Dueño',
+        invoiceType: 'Factura Original Nissan',
+        papers: 'Tenencias al corriente 2026 sin infracciones.',
+        details: 'Interiores muy limpios, ligeros detalles de uso en rines.',
+        engineLife: '93% (Chequeo mecánico y diagnóstico limpio)',
+        tireLife: '75% de vida útil (Bridgestone)',
+        services: 'Servicios de mantenimiento puntual cada 10,000 km.',
+        engine: '2.0L 4 Cilindros',
+        hp: '145 HP',
+        trans: 'Automática Xtronic CVT',
+        img: 'c:\Users\hp\Pictures\sentra.jpg',
+        description: 'Diseño exterior vanguardista con parrilla V-Motion, botón de encendido presencial y cámara de reversa.'
+      },
+      {
+        id: 'chevrolet-silverado-23',
+        name: 'Chevrolet Silverado 1500 Custom',
+        brand: 'Chevrolet',
+        model: '2023',
+        condition: 'Seminuevo',
+        km: '24,000 km',
+        price: '689,000',
+        vin: '1GCPDCEKOPZ102948',
+        owners: 'Único dueño',
+        invoiceType: 'Factura Original Chevrolet',
+        papers: 'Pagos al corriente 2026 con garantía de fábrica activa.',
+        details: 'Caja con recubrimiento Bedliner. Sin golpes ni rayones.',
+        engineLife: '98% (Condición prácticamente de agencia)',
+        tireLife: '90% de vida útil (All-Terrain Goodyear)',
+        services: 'Servicios de agencia realizados en tiempo y forma.',
+        engine: '5.3L V8 EcoTec3',
+        hp: '355 HP',
+        trans: 'Automática 8 velocidades 4x4',
+        img: 'https://ddztmb1ahc6o7.cloudfront.net/greggardnergm/wp-content/uploads/2026/04/16140744/2026-Chevrolet-Silverado-1500-Custom-Trail-Boss.jpg',
+        description: 'Pick-up de gran capacidad y torque V8 con tracción 4x4, doble cabina y amplio confort interior.'
+      }
+    ];
+
+    let autoSeleccionado = null;
+
+    // Inicialización de la aplicación
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+      document.getElementById('year').textContent = new Date().getFullYear();
+      renderCatalog(CAR_INVENTORY);
+
+      // Cerrar modal al tocar el fondo oscuro
+      document.getElementById('car-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'car-modal') {
+          closeModal();
+        }
+      });
+    });
+
+    // Enrutador de vistas (Single Page Application)
+    function showView(viewId) {
+      document.querySelectorAll('.view-screen').forEach(el => el.classList.add('hidden'));
+      const targetView = document.getElementById(`view-${viewId}`);
+      if (targetView) {
+        targetView.classList.remove('hidden');
+        if (viewId === 'catalog') {
+          targetView.classList.add('flex-grow');
+        }
+      }
+
+      const mainNav = document.getElementById('main-nav');
+      if (viewId === 'welcome') {
+        mainNav.classList.add('hidden');
+      } else {
+        mainNav.classList.remove('hidden');
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Renderizar tarjetas del catálogo
+    function renderCatalog(cars) {
+      const grid = document.getElementById('catalog-grid');
+      grid.innerHTML = '';
+
+      if (cars.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-12 bg-white rounded-2xl border border-slate-200 p-6">
+            <p class="text-slate-500 font-medium text-sm sm:text-base">No hay vehículos disponibles en esta categoría por el momento.</p>
+          </div>
+        `;
+        return;
+      }
+
+      cars.forEach(car => {
+        const isNew = car.condition === 'Nuevo';
+        const badgeBg = isNew ? 'bg-emerald-500' : 'bg-amber-500';
+
+        const cardHtml = `
+          <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col group">
+            <div class="relative h-48 sm:h-52 overflow-hidden bg-slate-900">
+              <img src="${car.img}" alt="${car.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                onerror="this.src='https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80'">
+              <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold text-white shadow-md ${badgeBg}">
+                ${car.condition}
+              </span>
+              <span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg text-xs font-semibold text-white bg-slate-900/80 backdrop-blur-md">
+                ${car.model}
+              </span>
+            </div>
+
+            <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div>
+                <h3 class="text-lg sm:text-xl font-bold text-slate-900 group-hover:text-brand-teal transition-colors leading-snug">${car.name}</h3>
+                <p class="text-xs text-slate-500 mt-1 mb-2">${car.brand} • ${car.km} • ${car.owners}</p>
+                <p class="text-xs text-slate-600 line-clamp-2 leading-relaxed">${car.description}</p>
+              </div>
+
+              <div class="space-y-3 pt-3 border-t border-slate-100">
+                <div class="flex items-baseline justify-between">
+                  <span class="text-xs text-slate-400 font-medium">Precio:</span>
+                  <span class="text-lg sm:text-xl font-black text-slate-900">$${car.price} <span class="text-xs font-normal text-slate-500">MXN</span></span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button onclick="verEspecificaciones('${car.id}')" class="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="eye" class="w-4 h-4 shrink-0"></i>
+                    <span>Ver Ficha</span>
+                  </button>
+                  <button onclick="seleccionarAutoYNavegar('${car.id}')" class="px-3 py-2.5 bg-brand-teal hover:bg-teal-700 active:bg-teal-800 text-white font-bold text-xs rounded-xl shadow transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="check" class="w-4 h-4 shrink-0"></i>
+                    <span>Comprar</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        grid.innerHTML += cardHtml;
+      });
+
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    // Filtrar catálogo (Todos / Nuevo / Seminuevo)
+    function filterCars(condition) {
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+        btn.classList.add('hover:text-slate-900');
+      });
+
+      const activeBtn = document.getElementById(`btn-filter-${condition.toLowerCase()}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+      }
+
+      if (condition === 'all') {
+        renderCatalog(CAR_INVENTORY);
+      } else {
+        renderCatalog(CAR_INVENTORY.filter(c => c.condition === condition));
+      }
+    }
+
+    // Abrir modal de especificaciones técnicas
+    function verEspecificaciones(id) {
+      const car = CAR_INVENTORY.find(c => c.id === id);
+      if (!car) return;
+
+      document.getElementById('modal-img').src = car.img;
+      document.getElementById('modal-title').innerText = car.name;
+      document.getElementById('modal-subtitle').innerText = `${car.brand} ${car.model} | VIN: ${car.vin}`;
+      document.getElementById('modal-price').innerText = `$${car.price} MXN`;
+
+      const badge = document.getElementById('modal-condition-badge');
+      badge.innerText = car.condition;
+      badge.className = car.condition === 'Nuevo'
+        ? 'px-2.5 py-0.5 rounded-md text-[10px] sm:text-xs font-bold text-white uppercase tracking-wider mb-1 inline-block bg-emerald-500'
+        : 'px-2.5 py-0.5 rounded-md text-[10px] sm:text-xs font-bold text-white uppercase tracking-wider mb-1 inline-block bg-amber-500';
+
+      document.getElementById('modal-owners').innerText = car.owners;
+      document.getElementById('modal-invoice-type').innerText = car.invoiceType;
+      document.getElementById('modal-engine-life').innerText = car.engineLife;
+      document.getElementById('modal-tire-life').innerText = car.tireLife;
+      document.getElementById('modal-papers').innerText = car.papers;
+      document.getElementById('modal-services').innerText = car.services;
+      document.getElementById('modal-details').innerText = car.details;
+      document.getElementById('modal-km').innerText = car.km;
+      document.getElementById('modal-engine').innerText = car.engine;
+      document.getElementById('modal-hp').innerText = car.hp;
+      document.getElementById('modal-trans').innerText = car.trans;
+      document.getElementById('modal-vin').innerText = car.vin;
+
+      const selectBtn = document.getElementById('modal-select-btn');
+      selectBtn.onclick = () => {
+        closeModal();
+        seleccionarAutoYNavegar(car.id);
+      };
+
+      document.getElementById('car-modal').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('car-modal').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    // Seleccionar auto, limpiar formulario anterior y navegar a checkout
+    function seleccionarAutoYNavegar(id) {
+      const car = CAR_INVENTORY.find(c => c.id === id);
+      if (!car) return;
+
+      autoSeleccionado = car;
+
+      // Limpiar datos previos del cliente al cambiar de auto
+      limpiarDatosCliente();
+
+      // Actualizar banner del vehículo seleccionado en checkout
+      document.getElementById('checkout-car-thumb').src = car.img;
+      document.getElementById('lbl-auto').innerText = `${car.name} (${car.model})`;
+      document.getElementById('lbl-detalles').innerText = `${car.condition} • ${car.owners} • Factura: ${car.invoiceType} • VIN: ${car.vin} • Precio: $${car.price} MXN`;
+
+      showToast(`Auto ${car.name} seleccionado. Formulario actualizado.`);
+      showView('checkout');
+    }
+
+    function navigateToCheckout() {
+      if (!autoSeleccionado) {
+        showToast('Por favor, primero elige un auto del catálogo.', true);
+        showView('catalog');
+      } else {
+        showView('checkout');
+      }
+    }
+
+    // Limpiar entradas del formulario del cliente
+    function limpiarDatosCliente() {
+      document.getElementById('client-name').value = '';
+      document.getElementById('client-id').value = '';
+      document.getElementById('client-phone').value = '';
+      document.getElementById('client-email').value = '';
+      document.getElementById('client-address').value = '';
+      document.getElementById('client-job').value = '';
+      document.getElementById('cust-control-code').value = '';
+    }
+
+    // Sistema de Código de Control: Buscar cliente
+    function loadCustomerByControlNumber() {
+      const inputCode = document.getElementById('cust-control-code').value.trim().toUpperCase();
+      if (!inputCode) {
+        showToast('Ingresa un número de control válido.', true);
+        return;
+      }
+
+      // Buscar en clientes precargados o en localStorage
+      let customerData = PRELOADED_CUSTOMERS[inputCode];
+      if (!customerData) {
+        try {
+          const stored = localStorage.getItem(`YAAX_CUST_${inputCode}`);
+          if (stored) {
+            customerData = JSON.parse(stored);
+          }
+        } catch (e) {
+          console.warn('No se pudo acceder a localStorage:', e);
+        }
+      }
+
+      if (customerData) {
+        document.getElementById('client-name').value = customerData.name || '';
+        document.getElementById('client-id').value = customerData.id || '';
+        document.getElementById('client-phone').value = customerData.phone || '';
+        document.getElementById('client-email').value = customerData.email || '';
+        document.getElementById('client-address').value = customerData.address || '';
+        document.getElementById('client-job').value = customerData.job || '';
+        showToast(`Datos cargados exitosamente para el código ${inputCode}`);
+      } else {
+        showToast(`Código ${inputCode} no encontrado. Ingresa tus datos para registrarlo.`, true);
+      }
+    }
+
+    // Sistema de Código de Control: Generar nuevo número
+    function generateNewControlNumber() {
+      const newNum = 'YX-' + Math.floor(100 + Math.random() * 900);
+      document.getElementById('cust-control-code').value = newNum;
+
+      const name = document.getElementById('client-name').value.trim();
+      if (name) {
+        saveCustomerToControlNumber(newNum);
+      } else {
+        showToast(`Nuevo número generado: ${newNum}. Completa tus datos para guardarlo.`);
+      }
+    }
+
+    function saveCustomerToControlNumber(code) {
+      const custObj = {
+        name: document.getElementById('client-name').value.trim(),
+        id: document.getElementById('client-id').value.trim(),
+        phone: document.getElementById('client-phone').value.trim(),
+        email: document.getElementById('client-email').value.trim(),
+        address: document.getElementById('client-address').value.trim(),
+        job: document.getElementById('client-job').value.trim()
+      };
+
+      try {
+        localStorage.setItem(`YAAX_CUST_${code}`, JSON.stringify(custObj));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+      showToast(`Cliente guardado bajo el código de control ${code}`);
+    }
+
+    // Generador de Factura
+    function generarFactura(event) {
+      event.preventDefault();
+
+      if (!autoSeleccionado) {
+        showToast('Debes seleccionar un automóvil primero.', true);
+        showView('catalog');
+        return;
+      }
+
+      // Verificar o generar código de control
+      let custCode = document.getElementById('cust-control-code').value.trim().toUpperCase();
+      if (!custCode) {
+        custCode = 'YX-' + Math.floor(100 + Math.random() * 900);
+        document.getElementById('cust-control-code').value = custCode;
+      }
+      saveCustomerToControlNumber(custCode);
+
+      // Folio y Fecha
+      const folio = 'YX-' + Math.floor(100000 + Math.random() * 900000);
+      const fecha = new Date().toLocaleString('es-MX', { dateStyle: 'long', timeStyle: 'short' });
+
+      document.getElementById('inv-folio').innerText = folio;
+      document.getElementById('inv-date').innerText = fecha;
+      document.getElementById('inv-cust-code').innerText = custCode;
+
+      // Datos del Vendedor
+      document.getElementById('inv-seller').innerText = document.getElementById('seller-name').value;
+      document.getElementById('inv-seller-id').innerText = document.getElementById('seller-id').value;
+      document.getElementById('inv-seller-role').innerText = document.getElementById('seller-role').value;
+      document.getElementById('inv-seller-shift').innerText = document.getElementById('seller-shift').value;
+      document.getElementById('inv-branch').innerText = document.getElementById('branch').value;
+
+      // Datos del Cliente
+      document.getElementById('inv-client').innerText = document.getElementById('client-name').value;
+      document.getElementById('inv-client-id').innerText = document.getElementById('client-id').value.toUpperCase();
+      document.getElementById('inv-client-phone').innerText = document.getElementById('client-phone').value;
+      document.getElementById('inv-client-email').innerText = document.getElementById('client-email').value;
+      document.getElementById('inv-client-address').innerText = document.getElementById('client-address').value;
+      document.getElementById('inv-client-job').innerText = document.getElementById('client-job').value || 'N/A';
+
+      // Especificaciones del Auto
+      document.getElementById('inv-car-name').innerText = autoSeleccionado.name;
+      document.getElementById('inv-car-cond-year').innerText = `${autoSeleccionado.condition} (${autoSeleccionado.model})`;
+      document.getElementById('inv-car-vin').innerText = autoSeleccionado.vin;
+      document.getElementById('inv-car-owners').innerText = autoSeleccionado.owners;
+      document.getElementById('inv-car-invoice-type').innerText = autoSeleccionado.invoiceType;
+      document.getElementById('inv-car-papers').innerText = autoSeleccionado.papers;
+      document.getElementById('inv-car-engine-life').innerText = autoSeleccionado.engineLife;
+      document.getElementById('inv-car-tire-life').innerText = autoSeleccionado.tireLife;
+      document.getElementById('inv-car-services').innerText = autoSeleccionado.services;
+      document.getElementById('inv-car-details').innerText = autoSeleccionado.details;
+
+      // Precio y Pago
+      document.getElementById('inv-car-price').innerText = autoSeleccionado.price;
+      document.getElementById('inv-payment').innerText = document.getElementById('payment-method').value;
+
+      // Mostrar vista de factura
+      showView('invoice');
+      showToast('Factura emitida correctamente.');
+    }
+
+    function finalizarYVolver() {
+      autoSeleccionado = null;
+      limpiarDatosCliente();
+      showView('catalog');
+      showToast('Venta concluida con éxito.');
+    }
+
+    // Helper: Notificaciones Toast
+    let toastTimeout;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      const icon = document.getElementById('toast-icon');
+
+      msgEl.innerText = message;
+
+      if (isError) {
+        toast.classList.remove('border-slate-700');
+        toast.classList.add('border-red-500');
+        icon.className = 'text-red-400 w-5 h-5 shrink-0';
+      } else {
+        toast.classList.remove('border-red-500');
+        toast.classList.add('border-slate-700');
+        icon.className = 'text-brand-lightTeal w-5 h-5 shrink-0';
+      }
+
+      toast.classList.remove('translate-y-24', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-24', 'opacity-0');
+      }, 3500);
+    }
+  </script>
+</body>
+</html>
